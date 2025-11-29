@@ -48,6 +48,30 @@ class QuizViewModel extends ChangeNotifier {
   bool get isLastQuestion =>
       _questions.isNotEmpty && _currentIndex == _questions.length - 1;
 
+
+  bool isUserAnswerCorrect({
+  required Question question,
+  int? selectedIndex,    // pour QCM
+  bool? selectedBool,    // pour vrai/faux
+  String? userText,      // pour réponses courtes
+}) {
+  switch (question.type) {
+    case QuestionType.mcq:
+    case QuestionType.imageMcq:
+      if (question.correctIndex == null || selectedIndex == null) return false;
+      return selectedIndex == question.correctIndex;
+
+    case QuestionType.trueFalse:
+      if (question.correctBool == null || selectedBool == null) return false;
+      return selectedBool == question.correctBool;
+
+    case QuestionType.short:
+      if (question.correctText == null || userText == null) return false;
+      return userText.trim().toLowerCase() ==
+          question.correctText!.trim().toLowerCase();
+  }
+}
+
   // Initialisation (à appeler au démarrage)
   Future<void> init() async {
     _categories = _repository.getCategories();
@@ -66,16 +90,21 @@ class QuizViewModel extends ChangeNotifier {
   }
 
   void startQuiz() {
-    if (_selectedCategory == null) return;
+  if (_selectedCategory == null) return;
 
-    _questions = _repository.getQuestionsByCategory(_selectedCategory!.id);
-    _currentIndex = 0;
-    _score = 0;
-    _answered.clear();
+  // On copie la liste puis on la mélange
+  _questions = List<Question>.from(
+    _repository.getQuestionsByCategory(_selectedCategory!.id),
+  )..shuffle();
 
-    _startTimer();
-    notifyListeners();
-  }
+  _currentIndex = 0;
+  _score = 0;
+  _answered.clear();
+
+  _startTimer();
+  notifyListeners();
+}
+
 
   void _startTimer() {
     _remainingSeconds = 15;
@@ -100,24 +129,81 @@ class QuizViewModel extends ChangeNotifier {
     _goToNextOrFinish();
   }
 
-  void _registerAnswer(int selectedIndex) {
-    final question = currentQuestion;
-    if (question == null) return;
+  void answerShortQuestion(String userText) {
+  _timer?.cancel();
+  final question = currentQuestion;
+  if (question == null) return;
 
-    final isCorrect = selectedIndex == question.correctIndex;
+  final user = userText.trim().toLowerCase();
+  final correct = (question.correctText ?? '').trim().toLowerCase();
+  final isCorrect = user == correct;
 
-    if (isCorrect) {
-      _score++;
-    }
-
-    _answered.add(
-      AnsweredQuestion(
-        question: question,
-        selectedIndex: selectedIndex,
-        isCorrect: isCorrect,
-      ),
-    );
+  if (isCorrect) {
+    _score++;
   }
+
+  _answered.add(
+    AnsweredQuestion(
+      question: question,
+      selectedIndex: -1,
+      isCorrect: isCorrect,
+      userText: userText,
+    ),
+  );
+
+  _goToNextOrFinish();
+}
+
+
+  void _registerAnswer(int selectedIndex) {
+  final question = currentQuestion;
+  if (question == null) return;
+
+  bool isCorrect = false;
+
+  // -1 = aucune réponse (timeout)
+  if (selectedIndex == -1) {
+    isCorrect = false;
+  } else {
+    switch (question.type) {
+      case QuestionType.mcq:
+      case QuestionType.imageMcq:
+        isCorrect = isUserAnswerCorrect(
+          question: question,
+          selectedIndex: selectedIndex,
+        );
+        break;
+
+      case QuestionType.trueFalse:
+        // ⚠️ IMPORTANT :
+        // ici on suppose : index 0 = Vrai, index 1 = Faux
+        final selectedBool = selectedIndex == 0;
+        isCorrect = isUserAnswerCorrect(
+          question: question,
+          selectedBool: selectedBool,
+        );
+        break;
+
+      case QuestionType.short:
+        // Les questions "short" sont gérées dans answerShortQuestion()
+        isCorrect = false;
+        break;
+    }
+  }
+
+  if (isCorrect) {
+    _score++;
+  }
+
+  _answered.add(
+    AnsweredQuestion(
+      question: question,
+      selectedIndex: selectedIndex,
+      isCorrect: isCorrect,
+    ),
+  );
+}
+
 
   Future<void> _goToNextOrFinish() async {
     if (isLastQuestion) {
