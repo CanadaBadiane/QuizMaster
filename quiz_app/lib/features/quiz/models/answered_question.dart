@@ -2,34 +2,16 @@ import 'question.dart';
 
 class AnsweredQuestion {
   final Question question;
-
-  /// Index choisi pour les QCM / vrai-faux / imageMcq
-  /// -1 si la question n’utilise pas d’index (réponse courte)
-  final int selectedIndex;
-
-  /// Texte saisi par l'utilisateur pour les questions à réponse courte
-  final String? userText;
-
-  /// Résultat de la réponse
+  final int? selectedIndex;   // QCM / imageMcq
+  final bool? selectedBool;   // vrai/faux (si tu veux plus tard)
+  final String? userText;     // réponse courte
   final bool isCorrect;
 
   AnsweredQuestion({
     required this.question,
-    required this.selectedIndex,
     required this.isCorrect,
+    this.selectedIndex,
+    this.selectedBool,
     this.userText,
   });
-
-  /// Texte lisible de la réponse de l'utilisateur
-  String get userAnswerText {
-    if (question.type == QuestionType.short) {
-      return userText ?? '';
-    }
-
-    if (selectedIndex >= 0 && selectedIndex < question.options.length) {
-      return question.options[selectedIndex];
-    }
-
-    return '';
-  }
 }

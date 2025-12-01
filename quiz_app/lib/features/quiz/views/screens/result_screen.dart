@@ -1,12 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-//import '../../viewmodels/quiz_view_model.dart';
-//import 'home_screen.dart';
-//import 'review_screen.dart';
-import 'package:quiz_app/features/quiz/viewmodels/quiz_view_model.dart';
-import 'package:quiz_app/features/quiz/views/screens/home_screen.dart';
-import 'package:quiz_app/features/quiz/views/screens/review_screen.dart';
+import '../../viewmodels/quiz_view_model.dart';
 
 class ResultScreen extends StatelessWidget {
   const ResultScreen({super.key});
@@ -17,91 +12,82 @@ class ResultScreen extends StatelessWidget {
 
     final total = viewModel.questions.length;
     final score = viewModel.score;
-
-    // garde la sécurité si jamais total = 0
-    final percentage = total == 0 ? 0 : ((score / total) * 100).round();
-    final feedback = _feedbackForPercentage(percentage);
+    final wrong = viewModel.wrongAnswers;
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Résultats'),
+        title: const Text('Résultat'),
       ),
       body: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // Score
             Text(
               'Score : $score / $total',
               style: const TextStyle(
-                fontSize: 22,
+                fontSize: 24,
                 fontWeight: FontWeight.bold,
               ),
-            ),
-            const SizedBox(height: 12),
-
-            // Pourcentage
-            Text('Pourcentage : $percentage%'),
-            const SizedBox(height: 8),
-
-            // Petit message en fonction du résultat
-            Text(
-              feedback,
               textAlign: TextAlign.center,
-              style: const TextStyle(fontStyle: FontStyle.italic),
             ),
-
-            const SizedBox(height: 12),
-
-            // Meilleur score
-            Text('Meilleur score : ${viewModel.bestScore}'),
+            const SizedBox(height: 8),
+            Text(
+              'Meilleur score : ${viewModel.bestScore}',
+              textAlign: TextAlign.center,
+            ),
             const SizedBox(height: 24),
 
-            // Bouton revoir les mauvaises réponses
-            ElevatedButton(
-              onPressed: viewModel.wrongAnswers.isEmpty
-                  ? null
-                  : () {
-                      Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => ReviewScreen(),
-                        ),
-                      );
-                    },
-              child: const Text('Revoir les mauvaises réponses'),
+            const Text(
+              'Questions mal répondues :',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
             ),
+            const SizedBox(height: 8),
+
+            Expanded(
+              child: wrong.isEmpty
+                  ? const Center(
+                      child: Text('Parfait ! Aucune erreur 👏'),
+                    )
+                  : ListView.builder(
+                      itemCount: wrong.length,
+                      itemBuilder: (context, index) {
+                        final a = wrong[index];
+                        return Card(
+                          child: ListTile(
+                            title: Text(a.question.question),
+                            subtitle: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                if (a.userText != null &&
+                                    a.userText!.isNotEmpty)
+                                  Text('Votre réponse : ${a.userText}'),
+                                if (a.question.correctText != null)
+                                  Text(
+                                      'Bonne réponse : ${a.question.correctText}'),
+                                if (a.question.explanation != null &&
+                                    a.question.explanation!.isNotEmpty)
+                                  Text('Explication : ${a.question.explanation}'),
+                              ],
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+            ),
+
             const SizedBox(height: 16),
 
-            // Bouton rejouer
             ElevatedButton(
               onPressed: () {
                 viewModel.resetQuiz();
-                Navigator.of(context).pushAndRemoveUntil(
-                  MaterialPageRoute(
-                    builder: (_) => const HomeScreen(),
-                  ),
-                  (route) => false,
-                );
+                Navigator.of(context).popUntil((route) => route.isFirst);
               },
-              child: const Text('Rejouer'),
+              child: const Text('Retour à l\'accueil'),
             ),
           ],
         ),
       ),
     );
-  }
-
-  /// Petit message selon le pourcentage
-  String _feedbackForPercentage(int percentage) {
-    if (percentage >= 90) {
-      return 'Excellent ! 🎉';
-    } else if (percentage >= 70) {
-      return 'Très bien, continue comme ça 💪';
-    } else if (percentage >= 50) {
-      return 'Pas mal, encore un peu de révision 😉';
-    } else {
-      return 'Courage, tu peux faire mieux au prochain essai 💡';
-    }
   }
 }

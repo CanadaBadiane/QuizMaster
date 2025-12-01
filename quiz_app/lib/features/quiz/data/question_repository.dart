@@ -1,6 +1,7 @@
+import 'dart:math';
+
 import 'package:quiz_app/features/quiz/models/category.dart';
 import 'package:quiz_app/features/quiz/models/question.dart';
-
 
 /// IDs de catégories internes :
 /// culture_generale, sciences, histoire, geographie, technologie
@@ -35,6 +36,14 @@ class QuestionRepository {
   /// Récupérer les questions d'une catégorie
   List<Question> getQuestionsByCategory(String categoryId) {
     return _questions.where((q) => q.categoryId == categoryId).toList();
+  }
+
+  /// Questions aléatoires depuis toutes les catégories
+  List<Question> getRandomQuestions(int count) {
+    final list = List<Question>.from(_questions);
+    list.shuffle(Random());
+    if (count >= list.length) return list;
+    return list.take(count).toList();
   }
 
   /// 100 questions (5 catégories x 20 questions)

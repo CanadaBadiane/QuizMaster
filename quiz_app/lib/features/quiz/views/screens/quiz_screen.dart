@@ -1,12 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:quiz_app/features/quiz/models/question.dart';
 
+import '../../models/question.dart';
 import '../../viewmodels/quiz_view_model.dart';
-import '../widgets/answer_option.dart';
-import '../widgets/timer_badge.dart';
 import 'result_screen.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 
 class QuizScreen extends StatefulWidget {
   const QuizScreen({super.key});
@@ -26,129 +23,148 @@ class _QuizScreenState extends State<QuizScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Question'),
-      ),
-      body: Consumer<QuizViewModel>(
-        builder: (context, viewModel, _) {
-          final question = viewModel.currentQuestion;
+    final viewModel = context.watch<QuizViewModel>();
 
-          if (question == null) {
-            return const Center(
-              child: Text('Aucune question pour cette catégorie.'),
-            );
-          }
-
-          final total = viewModel.questions.length;
-
-          return Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  'Catégorie : ${viewModel.selectedCategory?.name ?? ''}',
-                  style: const TextStyle(fontWeight: FontWeight.bold),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  'Question ${viewModel.currentIndex + 1} / $total',
-                ),
-                const SizedBox(height: 8),
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: TimerBadge(seconds: viewModel.remainingSeconds),
-                ),
-                const SizedBox(height: 24),
-
-                // ÉNONCÉ + IMAGE SI imageMcq
-                Container(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        question.question,
-                        style: const TextStyle(fontSize: 18),
-                      ),
-                      if (question.imageUrl != null) ...[
-                        question.imageUrl!.endsWith('.svg')
-                            ? SvgPicture.network(
-                                question.imageUrl!,
-                                height: 150,
-                                fit: BoxFit.contain,
-                              )
-                            : Image.network(
-                                question.imageUrl!,
-                                height: 150,
-                                fit: BoxFit.contain,
-                              ),
-                        const SizedBox(height: 16),
-                      ]
-                    ],
-                  ),
-                ),
-
-                const SizedBox(height: 24),
-
-                // UI selon le type de question
-                if (question.type == QuestionType.short) ...[
-                  TextField(
-                    controller: _shortAnswerController,
-                    decoration: const InputDecoration(
-                      labelText: 'Votre réponse',
-                      border: OutlineInputBorder(),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  ElevatedButton(
-                    onPressed: () {
-                      final text = _shortAnswerController.text.trim();
-                      if (text.isEmpty) return;
-
-                      // ⚠️ Vérifier si c’est la dernière AVANT d’enregistrer
-                      final bool isLast = viewModel.isLastQuestion;
-
-                      viewModel.answerShortQuestion(text);
-                      _shortAnswerController.clear();
-
-                      if (isLast) {
-                        Navigator.of(context).pushReplacement(
-                          MaterialPageRoute(
-                            builder: (_) => const ResultScreen(),
-                          ),
-                        );
-                      }
-                    },
-                    child: const Text('Valider'),
-                  ),
-                ] else ...[
-                  // QCM / vrai-faux / imageMcq -> boutons
-                  ...List.generate(question.options.length, (index) {
-                    final optionText = question.options[index];
-                    return AnswerOption(
-                      text: optionText,
-                      onTap: () {
-                        final isLast = viewModel.isLastQuestion;
-                        viewModel.answerCurrentQuestion(index);
-
-                        if (isLast) {
-                          Navigator.of(context).pushReplacement(
-                            MaterialPageRoute(
-                              builder: (_) => const ResultScreen(),
-                            ),
-                          );
-                        }
-                      },
-                    );
-                  }),
-                ],
-              ],
+    // Si le quiz est terminé (fin normale ou survie) → écran de résultat
+    if (viewModel.isFinished) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          Navigator.of(context).pushReplacement(
+            MaterialPageRoute(
+              builder: (_) => const ResultScreen(),
             ),
           );
-        },
+        }
+      });
+    }
+
+    final question = viewModel.currentQuestion;
+
+    if (question == null) {
+      return const Scaffold(
+        body: Center(child: CircularProgressIndicator()),
+      );
+    }
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Quiz'),
+      ),
+      body: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // Timer
+            Align(
+              alignment: Alignment.centerRight,
+              child: Chip(
+                label: Text('Temps restant : ${viewModel.remainingSeconds}s'),
+              ),
+            ),
+            const SizedBox(height: 16),
+
+            // Question
+            Text(
+              'Question ${viewModel.currentIndex + 1} / ${viewModel.questions.length}',
+              style: const TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            const SizedBox(height: 8),
+
+            Text(
+              question.question,
+              style: const TextStyle(fontSize: 18),
+            ),
+            const SizedBox(height: 16),
+
+            if (question.imageUrl != null)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 16),
+                child: Image.network(
+                  question.imageUrl!,
+                  height: 180,
+                  fit: BoxFit.contain,
+                ),
+              ),
+
+            // Réponses selon le type
+            Expanded(
+              child: _buildAnswerArea(context, viewModel, question),
+            ),
+          ],
+        ),
       ),
     );
+  }
+
+  Widget _buildAnswerArea(
+    BuildContext context,
+    QuizViewModel viewModel,
+    Question question,
+  ) {
+    switch (question.type) {
+      case QuestionType.mcq:
+      case QuestionType.imageMcq:
+        return ListView.builder(
+          itemCount: question.options.length,
+          itemBuilder: (context, index) {
+            final option = question.options[index];
+            return Card(
+              child: ListTile(
+                title: Text(option),
+                onTap: () {
+                  viewModel.answerCurrentQuestion(index);
+                  _shortAnswerController.clear();
+                },
+              ),
+            );
+          },
+        );
+
+      case QuestionType.trueFalse:
+        final options = question.options.isNotEmpty
+            ? question.options
+            : ['Vrai', 'Faux'];
+        return Column(
+          children: List.generate(options.length, (index) {
+            final option = options[index];
+            return Card(
+              child: ListTile(
+                title: Text(option),
+                onTap: () {
+                  viewModel.answerCurrentQuestion(index);
+                  _shortAnswerController.clear();
+                },
+              ),
+            );
+          }),
+        );
+
+      case QuestionType.short:
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            TextField(
+              controller: _shortAnswerController,
+              decoration: const InputDecoration(
+                labelText: 'Votre réponse',
+                border: OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 16),
+            ElevatedButton(
+              onPressed: () {
+                if (_shortAnswerController.text.trim().isEmpty) return;
+                viewModel.answerShortQuestion(_shortAnswerController.text);
+                _shortAnswerController.clear();
+              },
+              child: const Text('Valider'),
+            ),
+          ],
+        );
+    }
   }
 }
