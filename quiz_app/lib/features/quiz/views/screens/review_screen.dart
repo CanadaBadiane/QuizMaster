@@ -12,9 +12,7 @@ class ReviewScreen extends StatelessWidget {
     final viewModel = context.watch<QuizViewModel>();
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Révision des réponses'),
-      ),
+      appBar: AppBar(title: const Text('Révision des réponses')),
       body: ListView.builder(
         padding: const EdgeInsets.all(16),
         itemCount: viewModel.wrongAnswers.length,
@@ -52,7 +50,7 @@ class ReviewScreen extends StatelessWidget {
                   /// TYPE DE QUESTION
                   Text(
                     'Type : ${question.type.name}',
-                    style: const TextStyle(color: Colors.grey),
+                    style: const TextStyle(),
                   ),
 
                   const SizedBox(height: 10),
