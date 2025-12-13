@@ -1,4 +1,6 @@
-# Miscellaneous
+# =============================================
+# MISC
+# =============================================
 *.class
 *.log
 *.pyc
@@ -12,34 +14,75 @@
 .swiftpm/
 migrate_working_dir/
 
-# IntelliJ related
+# =============================================
+# INTELLIJ / ANDROID STUDIO
+# =============================================
 *.iml
 *.ipr
 *.iws
 .idea/
 
-# The .vscode folder contains launch configuration and tasks you configure in
-# VS Code which you may wish to be included in version control, so this line
-# is commented out by default.
+# VS Code (dé-commenter si tu veux exclure)
 #.vscode/
 
-# Flutter/Dart/Pub related
+# =============================================
+# FLUTTER / DART / PUB
+# =============================================
 **/doc/api/
 **/ios/Flutter/.last_build_id
 .dart_tool/
 .flutter-plugins-dependencies
 .pub-cache/
 .pub/
-/build/
-/coverage/
+build/
+coverage/
 
-# Symbolication related
+# Symbolication / Obfuscation
 app.*.symbols
-
-# Obfuscation related
 app.*.map.json
 
-# Android Studio will place build artifacts here
+# Android Studio Build
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# =============================================
+# FIREBASE KEYS (NE JAMAIS PUSHER)
+# =============================================
+android/app/google-services.json
+ios/Runner/GoogleService-Info.plist
+macos/Runner/GoogleService-Info.plist
+firebase.json
+firebase.rc
+firebase_options.dart
+
+# =============================================
+# FLUTTER DESKTOP BUILD (Windows / Linux / macOS)
+# =============================================
+windows/flutter/ephemeral/
+windows/flutter/generated_plugin_registrant.cc
+windows/flutter/generated_plugin_registrant.h
+windows/flutter/generated_plugins.cmake
+
+linux/flutter/ephemeral/
+linux/flutter/generated_plugin_registrant.cc
+linux/flutter/generated_plugin_registrant.h
+linux/flutter/generated_plugins.cmake
+
+macos/Flutter/ephemeral/
+macos/Flutter/Flutter-Debug.xcconfig
+macos/Flutter/Flutter-Release.xcconfig
+macos/Flutter/GeneratedPluginRegistrant.swift
+
+# =============================================
+# ENV VARIABLES (si tu en ajoutes)
+# =============================================
+.env
+.env.local
+.env.development
+.env.production
+
+# =============================================
+# SYSTEM FILES
+# =============================================
+Thumbs.db

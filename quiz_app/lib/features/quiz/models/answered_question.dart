@@ -2,12 +2,16 @@ import 'question.dart';
 
 class AnsweredQuestion {
   final Question question;
-  final int selectedIndex; // -1 = aucune réponse
+  final int? selectedIndex;   // QCM / imageMcq
+  final bool? selectedBool;   // vrai/faux (si tu veux plus tard)
+  final String? userText;     // réponse courte
   final bool isCorrect;
 
-  const AnsweredQuestion({
+  AnsweredQuestion({
     required this.question,
-    required this.selectedIndex,
     required this.isCorrect,
+    this.selectedIndex,
+    this.selectedBool,
+    this.userText,
   });
 }

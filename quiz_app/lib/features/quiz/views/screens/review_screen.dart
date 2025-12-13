@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../viewmodels/quiz_view_model.dart';
+import '../../models/question.dart';
 
 class ReviewScreen extends StatelessWidget {
   const ReviewScreen({super.key});
@@ -9,36 +10,78 @@ class ReviewScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final viewModel = context.watch<QuizViewModel>();
-    final wrongs = viewModel.wrongAnswers;
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Révision des erreurs'),
-      ),
+      appBar: AppBar(title: const Text('Révision des réponses')),
       body: ListView.builder(
-        itemCount: wrongs.length,
+        padding: const EdgeInsets.all(16),
+        itemCount: viewModel.wrongAnswers.length,
         itemBuilder: (context, index) {
-          final answered = wrongs[index];
-          final question = answered.question;
-          final userIndex = answered.selectedIndex;
-          final correctIndex = question.correctIndex;
+          final answered = viewModel.wrongAnswers[index];
+          final Question question = answered.question;
 
           return Card(
-            margin: const EdgeInsets.all(8),
+            margin: const EdgeInsets.symmetric(vertical: 10),
             child: Padding(
-              padding: const EdgeInsets.all(12),
+              padding: const EdgeInsets.all(16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  /// QUESTION
                   Text(
-                    question.text,
-                    style: const TextStyle(fontWeight: FontWeight.bold),
+                    question.question, // 🔁 plus de question.text
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
-                  const SizedBox(height: 8),
+
+                  const SizedBox(height: 10),
+
+                  /// IMAGE (pour imageMcq)
+                  if (question.imageUrl != null) ...[
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(8),
+                      child: Image.network(question.imageUrl!),
+                    ),
+                    const SizedBox(height: 10),
+                  ],
+
+                  /// TYPE DE QUESTION
                   Text(
-                    'Votre réponse : ${userIndex == -1 ? 'Aucune' : question.options[userIndex]}',
+                    'Type : ${question.type.name}',
+                    style: const TextStyle(),
                   ),
-                  Text('Bonne réponse : ${question.options[correctIndex]}'),
+
+                  const SizedBox(height: 10),
+
+                  /// MAUVAISE RÉPONSE (texte générique)
+                  const Text(
+                    'Votre réponse était incorrecte.',
+                    style: TextStyle(
+                      color: Colors.red,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+
+                  const SizedBox(height: 6),
+
+                  /// BONNE RÉPONSE SELON LE TYPE
+                  Text(
+                    'Bonne réponse : ${_correctAnswerText(question)}',
+                    style: const TextStyle(
+                      color: Colors.green,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+
+                  const SizedBox(height: 10),
+
+                  /// EXPLICATION
+                  Text(
+                    question.explanation,
+                    style: const TextStyle(fontSize: 14),
+                  ),
                 ],
               ),
             ),
@@ -46,5 +89,22 @@ class ReviewScreen extends StatelessWidget {
         },
       ),
     );
+  }
+}
+
+/// Retourne la bonne réponse sous forme de texte selon le type
+String _correctAnswerText(Question question) {
+  switch (question.type) {
+    case QuestionType.mcq:
+    case QuestionType.imageMcq:
+      return question.correctIndex != null
+          ? question.options[question.correctIndex!]
+          : '-';
+
+    case QuestionType.trueFalse:
+      return question.correctBool == true ? 'Vrai' : 'Faux';
+
+    case QuestionType.short:
+      return question.correctText ?? '-';
   }
 }
