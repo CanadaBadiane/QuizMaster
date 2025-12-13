@@ -10,9 +10,13 @@ class ResultScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final viewModel = context.watch<QuizViewModel>();
 
-    final total = viewModel.questions.length;
-    final score = viewModel.score;
-    final wrong = viewModel.wrongAnswers;
+    final totalAnswered = viewModel.answered.length;
+    final wrongCount = viewModel.wrongAnswers.length;
+    final correctCount = totalAnswered - wrongCount;
+
+    final precision = totalAnswered == 0
+        ? 0
+        : ((correctCount / totalAnswered) * 100).round();
 
     return Scaffold(
       appBar: AppBar(
@@ -39,21 +43,39 @@ class ResultScreen extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              // ===== SCORE =====
               Text(
-                'Score : $score / $total',
+                'Score : ${viewModel.score} points',
                 style: const TextStyle(
-                  fontSize: 24,
+                  fontSize: 26,
                   fontWeight: FontWeight.bold,
                 ),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 8),
+
               Text(
                 'Meilleur score : ${viewModel.bestScore}',
                 textAlign: TextAlign.center,
               ),
+
+              const SizedBox(height: 8),
+
+              Text(
+                'Max streak : ${viewModel.maxStreak}',
+                textAlign: TextAlign.center,
+              ),
+
+              const SizedBox(height: 8),
+
+              Text(
+                'Précision : $precision %',
+                textAlign: TextAlign.center,
+              ),
+
               const SizedBox(height: 24),
 
+              // ===== ERREURS =====
               const Text(
                 'Questions mal répondues :',
                 style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
@@ -61,15 +83,20 @@ class ResultScreen extends StatelessWidget {
               const SizedBox(height: 8),
 
               Expanded(
-                child: wrong.isEmpty
-                    ? const Center(child: Text('Parfait ! Aucune erreur 👏'))
+                child: viewModel.wrongAnswers.isEmpty
+                    ? const Center(
+                        child: Text(
+                          'Parfait ! Aucune erreur 👏',
+                          style: TextStyle(fontSize: 16),
+                        ),
+                      )
                     : ListView.builder(
-                        itemCount: wrong.length,
+                        itemCount: viewModel.wrongAnswers.length,
                         itemBuilder: (context, index) {
-                          final a = wrong[index];
+                          final a = viewModel.wrongAnswers[index];
                           return Card(
-                            color:
-                                Theme.of(context).brightness == Brightness.dark
+                            color: Theme.of(context).brightness ==
+                                    Brightness.dark
                                 ? const Color.fromARGB(255, 62, 28, 104)
                                 : Colors.purple.shade100,
                             child: ListTile(
@@ -80,10 +107,12 @@ class ResultScreen extends StatelessWidget {
                                   if (a.userText != null &&
                                       a.userText!.isNotEmpty)
                                     Text('Votre réponse : ${a.userText}'),
+
                                   if (a.question.correctText != null)
                                     Text(
                                       'Bonne réponse : ${a.question.correctText}',
                                     ),
+
                                   if (a.question.explanation.isNotEmpty)
                                     Text(
                                       'Explication : ${a.question.explanation}',
@@ -98,12 +127,13 @@ class ResultScreen extends StatelessWidget {
 
               const SizedBox(height: 16),
 
+              // ===== BOUTON ACCUEIL =====
               ElevatedButton(
                 style: ElevatedButton.styleFrom(
                   backgroundColor:
                       Theme.of(context).brightness == Brightness.dark
-                      ? const Color.fromARGB(255, 62, 28, 104)
-                      : Colors.purple.shade100,
+                          ? const Color.fromARGB(255, 62, 28, 104)
+                          : Colors.purple.shade100,
                 ),
                 onPressed: () {
                   viewModel.resetQuiz();
