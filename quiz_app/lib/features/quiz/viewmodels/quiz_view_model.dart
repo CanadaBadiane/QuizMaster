@@ -12,7 +12,7 @@ import '../models/answered_question.dart';
 /// Modes de jeu :
 enum GameMode {
   normal,        // 20 questions de la catégorie choisie
-  rapide,        // 10 questions aléatoires (toutes catégories)
+  rapide,        // 10 questions aléatoires (toutes catégories)
   marathon,      // 50 questions aléatoires (toutes catégories, 5s/question)
   survie,        // jusqu’à la première erreur (catégorie choisie)
   defiQuotidien, // 20 questions / jour, catégorie choisie, 1 seule fois / 24h
@@ -54,69 +54,29 @@ class QuizViewModel extends ChangeNotifier {
   Question? get currentQuestion =>
       _questions.isNotEmpty ? _questions[_currentIndex] : null;
 
-  /// ⚠️ Ici _score = "points" (pas juste nb de bonnes réponses)
   int _score = 0;
   int get score => _score;
 
   int _bestScore = 0;
   int get bestScore => _bestScore;
 
-  // =========================
-  // SCORE AVANCÉ
-  // =========================
-  int _streak = 0;
-  int get streak => _streak;
-
-  int _maxStreak = 0;
-  int get maxStreak => _maxStreak;
-
-// optionnel, pas obligatoire
-
-  int _basePointsForDifficulty(String diff) {
-    switch (diff) {
-      case 'hard':
-        return 20;
-      case 'medium':
-        return 15;
-      case 'easy':
-      default:
-        return 10;
-    }
-  }
-
-  int _speedBonus(int remainingSeconds, int totalSeconds) {
-    // bonus 0..5 selon rapidité
-    if (totalSeconds <= 0) return 0;
-
-    final safeRemaining = max(remainingSeconds, 0);
-    final ratio = safeRemaining / totalSeconds; // 0..1
-
-    if (ratio >= 0.80) return 5;
-    if (ratio >= 0.60) return 4;
-    if (ratio >= 0.40) return 3;
-    if (ratio >= 0.20) return 2;
-    if (ratio > 0.00) return 1;
-    return 0;
-  }
-
-  int _streakBonus(int streak) {
-    // bonus simple par paliers
-    if (streak >= 10) return 10;
-    if (streak >= 5) return 5;
-    if (streak >= 3) return 2;
-    return 0;
-  }
-
-  // =========================
   // Timer
-  // =========================
   int _remainingSeconds = 15;
   int get remainingSeconds => _remainingSeconds;
   Timer? _timer;
 
-  // =========================
+int get _timePerQuestion {
+    switch (_mode) {
+      case GameMode.marathon:
+        return 5;
+      case GameMode.rapide:
+      case GameMode.normal:
+      case GameMode.survie:
+      case GameMode.defiQuotidien:
+        return 15;
+    }
+  }
   // Réponses
-  // =========================
   final List<AnsweredQuestion> _answered = [];
   List<AnsweredQuestion> get answered => _answered;
 
@@ -131,16 +91,13 @@ class QuizViewModel extends ChangeNotifier {
   bool _isFinished = false;
   bool get isFinished => _isFinished;
 
-  // =========================
   // Défi quotidien
-  // =========================
   String? _lastDailyDate; // "yyyy-MM-dd"
 
-  bool get hasPlayedDailyToday {
-    final today = _todayKey();
-    return _lastDailyDate == today;
-  }
+  /// true si le défi quotidien a déjà été joué aujourd’hui
+  bool get hasPlayedDailyToday => _lastDailyDate == _todayKey();
 
+  /// Utilisé par l’UI pour activer / désactiver le bouton en mode quotidien
   bool get canStartDailyToday => !hasPlayedDailyToday;
 
   String _todayKey() {
@@ -168,29 +125,12 @@ class QuizViewModel extends ChangeNotifier {
     _selectedCategory = category;
     notifyListeners();
   }
-
-  // Temps par question selon le mode
-  int get _timePerQuestion {
-    switch (_mode) {
-      case GameMode.marathon:
-        return 5;
-      case GameMode.rapide:
-        return 15;
-      case GameMode.normal:
-      case GameMode.survie:
-      case GameMode.defiQuotidien:
-        return 15;
-    }
-  }
-
   // =========================
   // Démarrage du quiz
   // =========================
   void startQuiz() {
+    _timer?.cancel();
     _score = 0;
-    _streak = 0;
-    _maxStreak = 0;
-
     _currentIndex = 0;
     _answered.clear();
     _isFinished = false;
@@ -215,10 +155,9 @@ class QuizViewModel extends ChangeNotifier {
 
       case GameMode.survie:
         if (_selectedCategory == null) return;
-        _questions = _repository
-            .getQuestionsByCategory(_selectedCategory!.id)
-            .toList();
-        _questions.shuffle(Random());
+        final all = _repository.getQuestionsByCategory(_selectedCategory!.id);
+        all.shuffle(Random());
+        _questions = all;
         break;
 
       case GameMode.defiQuotidien:
@@ -228,8 +167,7 @@ class QuizViewModel extends ChangeNotifier {
             .toList();
         final now = DateTime.now();
         final seed = int.parse(
-          '${now.year}${now.month.toString().padLeft(2, '0')}${now.day.toString().padLeft(2, '0')}',
-        );
+            '${now.year}${now.month.toString().padLeft(2, '0')}${now.day.toString().padLeft(2, '0')}');
         final rand = Random(seed);
         all.shuffle(rand);
         _questions = all.take(20).toList();
@@ -268,8 +206,8 @@ class QuizViewModel extends ChangeNotifier {
   // =========================
   bool isUserAnswerCorrect({
     required Question question,
-    int? selectedIndex, // QCM / imageMcq / (fallback trueFalse ancien)
-    bool? selectedBool, // Vrai/Faux (nouveau)
+    int? selectedIndex, // QCM / imageMcq
+    bool? selectedBool, // Vrai/Faux
     String? userText, // réponse courte
   }) {
     switch (question.type) {
@@ -281,14 +219,12 @@ class QuizViewModel extends ChangeNotifier {
         return selectedIndex == question.correctIndex;
 
       case QuestionType.trueFalse:
-        // ✅ Fallback ancien format: correctIndex 0/1 (0=Vrai, 1=Faux)
         if (question.correctBool == null && question.correctIndex != null) {
+          // ancien système avec index 0/1
           if (selectedIndex == null) return false;
-          final expected = question.correctIndex == 0; // 0=Vrai
-          return selectedBool == expected;
+          final bool value = selectedIndex == 1;
+          return value == question.correctBool;
         }
-
-        // ✅ Format actuel: correctBool
         if (question.correctBool == null || selectedBool == null) return false;
         return selectedBool == question.correctBool;
 
@@ -315,26 +251,8 @@ class QuizViewModel extends ChangeNotifier {
       userText: userText,
     );
 
-    // ---- Calcul points ----
-    final base = _basePointsForDifficulty(question.difficulty);
-    final speed = _speedBonus(_remainingSeconds, _timePerQuestion);
-
     if (isCorrect) {
-      _streak++;
-      if (_streak > _maxStreak) _maxStreak = _streak;
-
-      final streakBonus = _streakBonus(_streak);
-
-      // ✅ points = base + bonus rapidité + bonus streak
-      _score += (base + speed + streakBonus);
-    } else {
-      // ❌ pénalité + reset streak
-      _streak = 0;
-
-      // pénalité (ex: -5, ou plus si hard)
-      final penalty = (question.difficulty == 'hard') ? 8 : 5;
-      _score -= penalty;
-      if (_score < 0) _score = 0;
+      _score++;
     }
 
     _answered.add(
@@ -369,7 +287,7 @@ class QuizViewModel extends ChangeNotifier {
 
     bool? selectedBool;
     if (question.type == QuestionType.trueFalse) {
-      // index 0 = Vrai, index 1 = Faux
+      // On suppose index 0 = Vrai, index 1 = Faux
       selectedBool = (selectedIndex == 0);
     }
 
@@ -403,7 +321,7 @@ class QuizViewModel extends ChangeNotifier {
 
     final prefs = await SharedPreferences.getInstance();
 
-    // meilleur score global (points)
+    // meilleur score global
     if (_score > _bestScore) {
       _bestScore = _score;
       await prefs.setInt('best_score', _bestScore);
@@ -423,11 +341,7 @@ class QuizViewModel extends ChangeNotifier {
     _timer?.cancel();
     _questions = [];
     _currentIndex = 0;
-
     _score = 0;
-    _streak = 0;
-    _maxStreak = 0;
-
     _remainingSeconds = 15;
     _answered.clear();
     _isFinished = false;

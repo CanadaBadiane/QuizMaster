@@ -1,38 +1,81 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import 'package:quiz_app/core/widgets/snow_button.dart';
+import '../../models/answered_question.dart';
+import '../../models/question.dart';
 import '../../viewmodels/quiz_view_model.dart';
+import 'review_screen.dart';
 
 class ResultScreen extends StatelessWidget {
   const ResultScreen({super.key});
+  String _userAnswerText(AnsweredQuestion a) {
+    final q = a.question;
 
+    switch (q.type) {
+      case QuestionType.short:
+        return (a.userText ?? '').trim().isEmpty ? '—' : a.userText!.trim();
+
+      case QuestionType.trueFalse:
+        if (a.selectedBool != null) return a.selectedBool! ? 'Vrai' : 'Faux';
+        if (a.selectedIndex != null)
+          return a.selectedIndex == 0 ? 'Vrai' : 'Faux';
+        return '—';
+
+      case QuestionType.mcq:
+      case QuestionType.imageMcq:
+        if (a.selectedIndex == null) return '—';
+        final i = a.selectedIndex!;
+        if (i < 0 || i >= q.options.length) return '—';
+        return q.options[i];
+    }
+  }
+
+  String _correctAnswerText(Question q) {
+    switch (q.type) {
+      case QuestionType.short:
+        return (q.correctText ?? '—').trim().isEmpty
+            ? '—'
+            : q.correctText!.trim();
+
+      case QuestionType.trueFalse:
+        if (q.correctBool != null) return q.correctBool! ? 'Vrai' : 'Faux';
+        if (q.correctIndex != null)
+          return q.correctIndex == 0 ? 'Vrai' : 'Faux';
+        return '—';
+
+      case QuestionType.mcq:
+      case QuestionType.imageMcq:
+        if (q.correctIndex == null) return '—';
+        final i = q.correctIndex!;
+        if (i < 0 || i >= q.options.length) return '—';
+        return q.options[i];
+    }
+  }
+
+  // ---------------------------------------
   @override
   Widget build(BuildContext context) {
     final viewModel = context.watch<QuizViewModel>();
 
-    final totalAnswered = viewModel.answered.length;
-    final wrongCount = viewModel.wrongAnswers.length;
-    final correctCount = totalAnswered - wrongCount;
+    final total = viewModel.questions.length;
+    final score = viewModel.score;
+    final wrong = viewModel.wrongAnswers;
 
-    final precision = totalAnswered == 0
-        ? 0
-        : ((correctCount / totalAnswered) * 100).round();
+    final percent = total == 0 ? 0 : ((score / total) * 100).round();
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
 
     return Scaffold(
       appBar: AppBar(
         title: const Text('Résultat'),
-        backgroundColor: Theme.of(context).brightness == Brightness.dark
+        backgroundColor: isDark
             ? const Color.fromARGB(255, 64, 18, 116)
             : Colors.purple.shade400,
-        actions: const [
-          SnowButton(),
-        ],
       ),
       body: Container(
         decoration: BoxDecoration(
           gradient: LinearGradient(
-            colors: Theme.of(context).brightness == Brightness.dark
+            colors: isDark
                 ? [
                     const Color.fromARGB(255, 91, 32, 159),
                     const Color.fromARGB(255, 44, 2, 108),
@@ -42,65 +85,83 @@ class ResultScreen extends StatelessWidget {
             end: Alignment.bottomRight,
           ),
         ),
+        child: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // ===== SCORE =====
               Text(
-                'Score : ${viewModel.score} points',
+                'Score : $score / $total',
                 style: const TextStyle(
-                  fontSize: 26,
+                  fontSize: 24,
                   fontWeight: FontWeight.bold,
                 ),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 8),
-
+              Text(
+                  'Pourcentage : $percent%',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
+                ),
+                const SizedBox(height: 6),
               Text(
                 'Meilleur score : ${viewModel.bestScore}',
                 textAlign: TextAlign.center,
               ),
-
-              const SizedBox(height: 8),
-
-              Text(
-                'Max streak : ${viewModel.maxStreak}',
-                textAlign: TextAlign.center,
-              ),
-
-              const SizedBox(height: 8),
-
-              Text(
-                'Précision : $precision %',
-                textAlign: TextAlign.center,
-              ),
-
               const SizedBox(height: 24),
-
-              // ===== ERREURS =====
+// ------------------------------------
               const Text(
                 'Questions mal répondues :',
                 style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 8),
+              // ✅ Bouton Révision si erreurs
+                if (wrong.isNotEmpty)
+                  ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: isDark
+                          ? const Color.fromARGB(255, 62, 28, 104)
+                          : Colors.purple.shade100,
+                      foregroundColor: Colors.black,
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                    ),
+                    onPressed: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute(builder: (_) => const ReviewScreen()),
+                      );
+                    },
+                    icon: const Icon(Icons.refresh),
+                    label: const Text(
+                      'Réviser mes erreurs',
+                      style: TextStyle(fontWeight: FontWeight.bold),
+                    ),
+                  ),
 
+                if (wrong.isNotEmpty) const SizedBox(height: 12),
+
+                const Text(
+                  'Questions mal répondues :',
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 8),
+// ------------------------------------
               Expanded(
-                child: viewModel.wrongAnswers.isEmpty
-                    ? const Center(
-                        child: Text(
-                          'Parfait ! Aucune erreur 👏',
-                          style: TextStyle(fontSize: 16),
-                        ),
-                      )
+                child: wrong.isEmpty
+                    ? const Center(child: Text('Parfait ! Aucune erreur 👏'))
                     : ListView.builder(
-                        itemCount: viewModel.wrongAnswers.length,
+                        itemCount: wrong.length,
                         itemBuilder: (context, index) {
-                          final a = viewModel.wrongAnswers[index];
+                          final a = wrong[index];
+                          final user = _userAnswerText(a);
+                          final correct = _correctAnswerText(a.question);
                           return Card(
-                            color: Theme.of(context).brightness ==
-                                    Brightness.dark
+                            color:
+                                isDark
                                 ? const Color.fromARGB(255, 62, 28, 104)
                                 : Colors.purple.shade100,
                             child: ListTile(
@@ -108,44 +169,41 @@ class ResultScreen extends StatelessWidget {
                               subtitle: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  if (a.userText != null &&
-                                      a.userText!.isNotEmpty)
-                                    Text('Votre réponse : ${a.userText}'),
-
-                                  if (a.question.correctText != null)
-                                    Text(
-                                      'Bonne réponse : ${a.question.correctText}',
-                                    ),
-
-                                  if (a.question.explanation.isNotEmpty)
-                                    Text(
-                                      'Explication : ${a.question.explanation}',
-                                    ),
-                                ],
+                                  Text('Votre réponse : $user'),
+                                    Text('Bonne réponse : $correct'),
+                                    if (a.question.explanation.isNotEmpty)
+                                      Text('Explication : ${a.question.explanation}'),
+                                  ],
+                                ),
                               ),
-                            ),
-                          );
-                        },
-                      ),
-              ),
-
+                            );
+                          },
+                        ),
+                ),
               const SizedBox(height: 16),
 
-              // ===== BOUTON ACCUEIL =====
               ElevatedButton(
                 style: ElevatedButton.styleFrom(
                   backgroundColor:
-                      Theme.of(context).brightness == Brightness.dark
-                          ? const Color.fromARGB(255, 62, 28, 104)
-                          : Colors.purple.shade100,
+                      isDark
+                      ? const Color.fromARGB(255, 62, 28, 104)
+                      : Colors.purple.shade100,
+                      foregroundColor: Colors.black,
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
                 ),
                 onPressed: () {
                   viewModel.resetQuiz();
                   Navigator.of(context).popUntil((route) => route.isFirst);
                 },
-                child: const Text('Retour à l\'accueil'),
+                child: const Text('Retour à l\'accueil',
+                style: TextStyle(fontWeight: FontWeight.bold),
               ),
-            ],
+                ),
+              ],
+            ),
           ),
         ),
       ),
