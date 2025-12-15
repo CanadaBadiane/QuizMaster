@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import 'package:quiz_app/core/widgets/snow_button.dart';
 import '../../models/question.dart';
 import '../../viewmodels/quiz_view_model.dart';
 import 'result_screen.dart';
@@ -48,6 +49,9 @@ class _QuizScreenState extends State<QuizScreen> {
         backgroundColor: Theme.of(context).brightness == Brightness.dark
             ? const Color.fromARGB(255, 33, 94, 35)
             : Colors.green.shade600,
+        actions: const [
+          SnowButton(),
+        ],
       ),
       body: Container(
         decoration: BoxDecoration(

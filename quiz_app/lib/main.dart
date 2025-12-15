@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 
 import 'package:provider/provider.dart';
 import 'core/theme/theme_provider.dart';
+import 'core/providers/snow_provider.dart';
+import 'core/widgets/snow_effect.dart';
 
 import 'firebase_options.dart';
 import 'features/quiz/data/question_repository.dart';
@@ -35,6 +37,7 @@ Future<void> main() async {
       providers: [
         ChangeNotifierProvider<QuizViewModel>.value(value: quizViewModel),
         ChangeNotifierProvider<ThemeProvider>(create: (_) => ThemeProvider()),
+        ChangeNotifierProvider<SnowProvider>(create: (_) => SnowProvider()),
       ],
       child: const QuizApp(),
     ),
@@ -54,6 +57,38 @@ class QuizApp extends StatelessWidget {
       darkTheme: ThemeData.dark(),
       themeMode: themeProvider.themeMode, // Utilise le mode choisi ou système
       home: const HomeScreen(),
+      builder: (context, child) {
+        return SnowOverlayWrapper(child: child!);
+      },
+    );
+  }
+}
+
+// Wrapper pour ajouter l'effet de neige sur toute l'application
+class SnowOverlayWrapper extends StatelessWidget {
+  final Widget child;
+
+  const SnowOverlayWrapper({super.key, required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    return Consumer<SnowProvider>(
+      builder: (context, snowProvider, _) {
+        return Stack(
+          children: [
+            child,
+            if (snowProvider.showSnow)
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: Material(
+                    type: MaterialType.transparency,
+                    child: SnowEffect(),
+                  ),
+                ),
+              ),
+          ],
+        );
+      },
     );
   }
 }
