@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import 'package:quiz_app/core/widgets/snow_button.dart';
 import '../../viewmodels/quiz_view_model.dart';
 
 class ResultScreen extends StatelessWidget {
@@ -24,6 +25,9 @@ class ResultScreen extends StatelessWidget {
         backgroundColor: Theme.of(context).brightness == Brightness.dark
             ? const Color.fromARGB(255, 64, 18, 116)
             : Colors.purple.shade400,
+        actions: const [
+          SnowButton(),
+        ],
       ),
       body: Container(
         decoration: BoxDecoration(

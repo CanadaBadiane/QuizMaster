@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import 'package:quiz_app/core/theme/theme_provider.dart';
+import 'package:quiz_app/core/widgets/snow_button.dart';
 
 import '../../models/category.dart';
 import '../../viewmodels/quiz_view_model.dart';
@@ -32,8 +33,9 @@ class HomeScreen extends StatelessWidget {
         title: const Text('Quizy Master'),
         backgroundColor: Theme.of(context).brightness == Brightness.dark
             ? const Color.fromARGB(255, 2, 41, 72)
-            : Colors.blue.shade600,
+            : const Color.fromARGB(255, 228, 180, 70),
         actions: [
+          const SnowButton(),
           IconButton(
             icon: Icon(
               (themeProvider.themeMode == ThemeMode.dark ||
@@ -75,7 +77,10 @@ class HomeScreen extends StatelessWidget {
                     const Color.fromARGB(255, 13, 96, 164),
                     const Color.fromARGB(255, 2, 41, 72),
                   ]
-                : [Colors.blue.shade200, Colors.blue],
+                : [
+                    const Color.fromARGB(255, 230, 185, 96),
+                    const Color.fromARGB(255, 130, 107, 14),
+                  ],
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
           ),
@@ -99,7 +104,7 @@ class HomeScreen extends StatelessWidget {
                 isExpanded: true,
                 dropdownColor: Theme.of(context).brightness == Brightness.dark
                     ? const Color.fromARGB(255, 47, 78, 125)
-                    : Colors.blue.shade400,
+                    : const Color.fromARGB(255, 206, 152, 14),
                 hint: Text(
                   isMarathon
                       ? 'Toutes catégories (mode marathon)'
@@ -136,7 +141,7 @@ class HomeScreen extends StatelessWidget {
                 isExpanded: true,
                 dropdownColor: Theme.of(context).brightness == Brightness.dark
                     ? const Color.fromARGB(255, 47, 78, 125)
-                    : Colors.blue.shade400,
+                    : const Color.fromARGB(255, 206, 152, 14),
                 items: const [
                   DropdownMenuItem(
                     value: GameMode.normal,
@@ -176,7 +181,7 @@ class HomeScreen extends StatelessWidget {
                   backgroundColor:
                       Theme.of(context).brightness == Brightness.dark
                       ? Colors.blue.shade800
-                      : const Color.fromARGB(255, 59, 113, 157),
+                      : const Color.fromARGB(255, 168, 128, 52),
                 ),
                 onPressed: canStart
                     ? () {
