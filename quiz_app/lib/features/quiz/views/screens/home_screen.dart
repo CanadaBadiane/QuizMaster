@@ -244,12 +244,15 @@ class _Tokens {
 
   // Color accents
   static const Color brandBlue = Color(0xFF3B83E2);
-  static const Color brandGreen = Color(0xFF5CC8FF);
   // Gradients Light and dark
   static LinearGradient backgroundGradient(bool isDark) {
     return LinearGradient(
       colors: isDark
-          ? const [Color.fromARGB(255, 52, 107, 173), Color.fromARGB(255, 30, 69, 107), Color.fromARGB(255, 11, 49, 85)]
+          ? const [
+              Color.fromARGB(255, 52, 107, 173),
+              Color.fromARGB(255, 30, 69, 107),
+              Color.fromARGB(255, 11, 49, 85),
+            ]
           : const [Color(0xFFF4FAFF), Color(0xFFE8F3FF), Color(0xFFDCEEFF)],
       begin: Alignment.topLeft,
       end: Alignment.bottomRight,
@@ -643,7 +646,7 @@ class _ModeCard extends StatelessWidget {
 
     final border = selected ? _Tokens.brandBlue : _Tokens.border(isDark);
 
-     final iconColor = selected
+    final iconColor = selected
         ? _Tokens.brandBlue
         : (isDark ? Colors.white : _Tokens.brandBlue);
 
@@ -825,7 +828,7 @@ class _StartCTA extends StatelessWidget {
               onPressed: canStart ? onStart : null,
               style: ElevatedButton.styleFrom(
                 backgroundColor: isDark
-                    // ? _Tokens.brandGreen
+                    // ? _Tokens.brandBlue
                     ? const Color.fromARGB(255, 3, 41, 77)
                     : _Tokens.brandBlue,
                 foregroundColor: Colors.white,
