@@ -215,7 +215,7 @@ class HomeScreen extends StatelessWidget {
   }) {
     if (!isMarathon && selected == null) return 'Sélectionne une catégorie.';
     if (isDaily && !canStartDaily) {
-      return 'Défi quotidien déjà joué aujourd’hui. Reviens demain ✅';
+      return 'Défi quotidien déjà joué aujourd’hui. Reviens demain ';
     }
     return null;
   }
@@ -243,13 +243,13 @@ class _Tokens {
   );
 
   // Color accents
-  static const Color brandBlue = Color(0xFF0B63CE);
-  static const Color brandGreen = Color(0xFF1F7A4A);
-
+  static const Color brandBlue = Color(0xFF3B83E2);
+  static const Color brandGreen = Color(0xFF5CC8FF);
+  // Gradients Light and dark
   static LinearGradient backgroundGradient(bool isDark) {
     return LinearGradient(
       colors: isDark
-          ? const [Color(0xFF061A12), Color(0xFF0A2F20), Color(0xFF0B3B27)]
+          ? const [Color.fromARGB(255, 52, 107, 173), Color.fromARGB(255, 30, 69, 107), Color.fromARGB(255, 11, 49, 85)]
           : const [Color(0xFFF4FAFF), Color(0xFFE8F3FF), Color(0xFFDCEEFF)],
       begin: Alignment.topLeft,
       end: Alignment.bottomRight,
@@ -259,7 +259,7 @@ class _Tokens {
   static LinearGradient heroGradient(bool isDark) {
     return LinearGradient(
       colors: isDark
-          ? const [Color(0xFF0F1B15), Color(0xFF13261E)]
+          ? const [Color(0xFF0B2342), Color(0xFF123A6B)]
           : const [Color(0xFFFFFFFF), Color(0xFFF4F8FF)],
       begin: Alignment.topLeft,
       end: Alignment.bottomRight,
@@ -267,10 +267,10 @@ class _Tokens {
   }
 
   static Color cardBg(bool isDark) =>
-      isDark ? const Color(0xFF0F1B15) : Colors.white.withOpacity(0.96);
+      isDark ? const Color(0xFF0B1B2D) : Colors.white.withOpacity(0.96);
 
   static Color innerBg(bool isDark) =>
-      isDark ? Colors.white10 : const Color(0xFFF6F7FB);
+      isDark ? const Color(0xFF0F2942) : const Color(0xFFF6F7FB);
 
   static Color title(bool isDark) =>
       isDark ? Colors.white : const Color(0xFF0B1220);
@@ -540,7 +540,7 @@ class _ModeGrid extends StatelessWidget {
     required this.value,
     required this.onChanged,
   });
-
+  // Mode de jeu (cartes)
   @override
   Widget build(BuildContext context) {
     final items = <_ModeItem>[
@@ -633,20 +633,18 @@ class _ModeCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final base = isDark ? const Color(0xFF0D231A) : const Color(0xFFF6F8FF);
+    final base = isDark ? const Color(0xFF0E243A) : const Color(0xFFF6F8FF);
     final selectedBg = isDark
-        ? const Color(0xFF153527)
+        ? const Color(0xFF143A5D)
         : const Color(0xFFEAF2FF);
 
     final title = _Tokens.title(isDark);
     final sub = _Tokens.sub(isDark);
 
-    final border = selected
-        ? (isDark ? const Color(0xFF3BE28E) : _Tokens.brandBlue)
-        : _Tokens.border(isDark);
+    final border = selected ? _Tokens.brandBlue : _Tokens.border(isDark);
 
-    final iconColor = selected
-        ? (isDark ? const Color(0xFF3BE28E) : _Tokens.brandBlue)
+     final iconColor = selected
+        ? _Tokens.brandBlue
         : (isDark ? Colors.white : _Tokens.brandBlue);
 
     return Material(
@@ -694,7 +692,9 @@ class _ModeCard extends StatelessWidget {
               if (selected)
                 Icon(
                   Icons.check_circle_rounded,
-                  color: isDark ? const Color(0xFF3BE28E) : _Tokens.brandBlue,
+                  color: isDark
+                      ? const Color.fromARGB(255, 59, 131, 226)
+                      : _Tokens.brandBlue,
                 ),
             ],
           ),
@@ -825,7 +825,8 @@ class _StartCTA extends StatelessWidget {
               onPressed: canStart ? onStart : null,
               style: ElevatedButton.styleFrom(
                 backgroundColor: isDark
-                    ? _Tokens.brandGreen
+                    // ? _Tokens.brandGreen
+                    ? const Color.fromARGB(255, 3, 41, 77)
                     : _Tokens.brandBlue,
                 foregroundColor: Colors.white,
                 disabledBackgroundColor: isDark
