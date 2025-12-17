@@ -1,6 +1,6 @@
 # 📱 QUIZ MASTER – Application de Quiz Flutter
 
-![Quiz Master Screenshot](assets/screenshots/quiz_master.png)
+![Quiz Master Screenshot](Doc/assets/screenshots/quiz_master.png)
 
 ---
 
