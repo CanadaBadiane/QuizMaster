@@ -250,9 +250,12 @@ class ResultScreen extends StatelessWidget {
                     viewModel.resetQuiz();
                     Navigator.of(context).popUntil((route) => route.isFirst);
                   },
-                  child: const Text(
+                  child: Text(
                     'Retour à l\'accueil',
-                    style: TextStyle(fontWeight: FontWeight.bold),
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      color: isDark ? Colors.white : null,
+                    ),
                   ),
                 ),
               ],
