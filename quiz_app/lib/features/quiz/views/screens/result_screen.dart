@@ -5,6 +5,7 @@ import '../../models/answered_question.dart';
 import '../../models/question.dart';
 import '../../viewmodels/quiz_view_model.dart';
 import 'review_screen.dart';
+import 'package:quiz_app/core/widgets/snow_button.dart';
 
 class ResultScreen extends StatelessWidget {
   const ResultScreen({super.key});
@@ -35,11 +36,14 @@ class ResultScreen extends StatelessWidget {
   String _correctAnswerText(Question q) {
     switch (q.type) {
       case QuestionType.short:
-        return (q.correctText ?? '—').trim().isEmpty ? '—' : q.correctText!.trim();
+        return (q.correctText ?? '—').trim().isEmpty
+            ? '—'
+            : q.correctText!.trim();
 
       case QuestionType.trueFalse:
         if (q.correctBool != null) return q.correctBool! ? 'Vrai' : 'Faux';
-        if (q.correctIndex != null) return q.correctIndex == 0 ? 'Vrai' : 'Faux';
+        if (q.correctIndex != null)
+          return q.correctIndex == 0 ? 'Vrai' : 'Faux';
         return '—';
 
       case QuestionType.mcq:
@@ -76,6 +80,7 @@ class ResultScreen extends StatelessWidget {
         backgroundColor: isDark
             ? const Color.fromARGB(255, 64, 18, 116)
             : Colors.purple.shade400,
+        actions: const [SnowButton()], // Ajout du bouton neige
       ),
       body: Container(
         decoration: BoxDecoration(
@@ -111,7 +116,10 @@ class ResultScreen extends StatelessWidget {
                 Text(
                   'Bonnes réponses : $correctCount / $total',
                   textAlign: TextAlign.center,
-                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
+                  style: const TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
                 const SizedBox(height: 6),
 
@@ -119,7 +127,10 @@ class ResultScreen extends StatelessWidget {
                 Text(
                   'Pourcentage : $percent%',
                   textAlign: TextAlign.center,
-                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w500,
+                  ),
                 ),
                 const SizedBox(height: 6),
 
@@ -147,10 +158,16 @@ class ResultScreen extends StatelessWidget {
                         MaterialPageRoute(builder: (_) => const ReviewScreen()),
                       );
                     },
-                    icon: const Icon(Icons.refresh),
-                    label: const Text(
+                    icon: Icon(
+                      Icons.refresh,
+                      color: isDark ? Colors.white : null,
+                    ),
+                    label: Text(
                       'Réviser mes erreurs',
-                      style: TextStyle(fontWeight: FontWeight.bold),
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        color: isDark ? Colors.white : null,
+                      ),
                     ),
                   ),
 
@@ -177,24 +194,31 @@ class ResultScreen extends StatelessWidget {
                                   ? const Color.fromARGB(255, 62, 28, 104)
                                   : Colors.purple.shade100,
                               child: Padding(
-                                padding: const EdgeInsets.symmetric(vertical: 8),
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 8,
+                                ),
                                 child: ListTile(
                                   title: Text(a.question.question),
                                   subtitle: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
                                     children: [
                                       const SizedBox(height: 6),
                                       Text('Votre réponse : $user'),
                                       Text('Bonne réponse : $correct'),
                                       if (a.question.explanation.isNotEmpty)
-                                        Text('Explication : ${a.question.explanation}'),
+                                        Text(
+                                          'Explication : ${a.question.explanation}',
+                                        ),
 
                                       const SizedBox(height: 8),
 
                                       // ✅ Détails du système de score
                                       Text(
                                         'Détails points : ${_formatPointsDelta(a.pointsDelta)}',
-                                        style: const TextStyle(fontWeight: FontWeight.bold),
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.bold,
+                                        ),
                                       ),
                                       Text('Base : ${a.basePoints}'),
                                       Text('Bonus rapidité : ${a.speedBonus}'),
