@@ -68,7 +68,7 @@ class ResultScreen extends StatelessWidget {
     final points = viewModel.score;
     final wrong = viewModel.wrongAnswers;
 
-    // ✅ % basé sur nb de bonnes réponses (pas sur les points)
+    // % basé sur nb de bonnes réponses (pas sur les points)
     final correctCount = viewModel.answered.where((a) => a.isCorrect).length;
     final percent = total == 0 ? 0 : ((correctCount / total) * 100).round();
 
@@ -101,7 +101,7 @@ class ResultScreen extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // ✅ Points (score avancé)
+                //  Points (score avancé)
                 Text(
                   'Points : $points',
                   style: const TextStyle(
@@ -112,7 +112,7 @@ class ResultScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 8),
 
-                // ✅ Bonnes réponses
+                //  Bonnes réponses
                 Text(
                   'Bonnes réponses : $correctCount / $total',
                   textAlign: TextAlign.center,
@@ -123,7 +123,7 @@ class ResultScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 6),
 
-                // ✅ Pourcentage (basé sur correctCount)
+                // Pourcentage (basé sur correctCount)
                 Text(
                   'Pourcentage : $percent%',
                   textAlign: TextAlign.center,
@@ -140,7 +140,7 @@ class ResultScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 18),
 
-                // ✅ Bouton Révision si erreurs
+                // Bouton Révision si erreurs
                 if (wrong.isNotEmpty)
                   ElevatedButton.icon(
                     style: ElevatedButton.styleFrom(
