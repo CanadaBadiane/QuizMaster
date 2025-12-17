@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../models/question.dart';
 import '../../viewmodels/quiz_view_model.dart';
 import 'result_screen.dart';
+import 'package:quiz_app/core/widgets/snow_button.dart';
 
 class QuizScreen extends StatefulWidget {
   const QuizScreen({super.key});
@@ -51,7 +52,7 @@ class _QuizScreenState extends State<QuizScreen> {
     final total = vm.questions.isEmpty ? 1 : vm.questions.length;
     final current = vm.currentIndex + 1;
     final progress = (current / total).clamp(0.0, 1.0);
-    
+
     // COLORS (PRO + CONSISTENT)
     final bgGradient = LinearGradient(
       colors: isDark
@@ -69,9 +70,13 @@ class _QuizScreenState extends State<QuizScreen> {
       resizeToAvoidBottomInset: true,
       appBar: AppBar(
         title: const Text('Quiz'),
-        backgroundColor: isDark ? const Color(0xFF0F3D23) : Colors.green.shade700,
+        backgroundColor: isDark
+            ? const Color(0xFF0F3D23)
+            : Colors.green.shade700,
         foregroundColor: Colors.white,
         actions: [
+          // Ajout du bouton neige
+          const SnowButton(),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 14),
             child: Center(
@@ -93,8 +98,9 @@ class _QuizScreenState extends State<QuizScreen> {
           child: LayoutBuilder(
             builder: (context, constraints) {
               final maxW = constraints.maxWidth;
-              final contentWidth =
-                  maxW >= 980 ? 900.0 : (maxW >= 720 ? 680.0 : maxW);
+              final contentWidth = maxW >= 980
+                  ? 900.0
+                  : (maxW >= 720 ? 680.0 : maxW);
 
               return Center(
                 child: ConstrainedBox(
@@ -239,7 +245,9 @@ class _QuizScreenState extends State<QuizScreen> {
         );
 
       case QuestionType.trueFalse:
-        final options = q.options.isNotEmpty ? q.options : const ['Vrai', 'Faux'];
+        final options = q.options.isNotEmpty
+            ? q.options
+            : const ['Vrai', 'Faux'];
 
         // ✅ Use ListView (better than Column for small screens)
         return ListView(
@@ -292,8 +300,9 @@ class _QuizScreenState extends State<QuizScreen> {
                     style: TextStyle(fontWeight: FontWeight.w900),
                   ),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor:
-                        isDark ? const Color(0xFF1F7A4A) : const Color(0xFF1565C0),
+                    backgroundColor: isDark
+                        ? const Color(0xFF1F7A4A)
+                        : const Color.fromARGB(255, 80, 175, 121),
                     foregroundColor: Colors.white,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(14),

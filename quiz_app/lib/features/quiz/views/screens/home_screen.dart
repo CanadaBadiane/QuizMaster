@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import 'package:quiz_app/core/theme/theme_provider.dart';
+import 'package:quiz_app/core/widgets/snow_button.dart';
 
 import '../../models/category.dart';
 import '../../viewmodels/quiz_view_model.dart';
@@ -28,15 +29,17 @@ class HomeScreen extends StatelessWidget {
       final currentlyDark =
           themeProvider.themeMode == ThemeMode.dark ||
           (themeProvider.themeMode == ThemeMode.system && isDark);
-      themeProvider.setThemeMode(currentlyDark ? ThemeMode.light : ThemeMode.dark);
+      themeProvider.setThemeMode(
+        currentlyDark ? ThemeMode.light : ThemeMode.dark,
+      );
     }
 
     void startQuiz() {
       vm.resetQuiz();
       vm.startQuiz();
-      Navigator.of(context).push(
-        MaterialPageRoute(builder: (_) => const QuizScreen()),
-      );
+      Navigator.of(
+        context,
+      ).push(MaterialPageRoute(builder: (_) => const QuizScreen()));
     }
 
     return Scaffold(
@@ -80,7 +83,7 @@ class HomeScreen extends StatelessWidget {
                           bestScore: vm.bestScore,
                           dailyLocked: isDaily && !vm.canStartDailyToday,
                         ),
-                        const SizedBox(height  : 16),
+                        const SizedBox(height: 16),
 
                         Expanded(
                           child: twoCols
@@ -108,7 +111,8 @@ class HomeScreen extends StatelessWidget {
                                           _GlassCard(
                                             isDark: isDark,
                                             title: 'Stats',
-                                            subtitle: 'Ton meilleur score global',
+                                            subtitle:
+                                                'Ton meilleur score global',
                                             child: _StatsRow(
                                               isDark: isDark,
                                               bestScore: vm.bestScore,
@@ -124,7 +128,8 @@ class HomeScreen extends StatelessWidget {
                                           _GlassCard(
                                             isDark: isDark,
                                             title: 'Mode de jeu',
-                                            subtitle: 'Choisis ton défi (cartes)',
+                                            subtitle:
+                                                'Choisis ton défi (cartes)',
                                             child: _ModeGrid(
                                               isDark: isDark,
                                               value: vm.mode,
@@ -264,9 +269,11 @@ class _Tokens {
   static Color cardBg(bool isDark) =>
       isDark ? const Color(0xFF0F1B15) : Colors.white.withOpacity(0.96);
 
-  static Color innerBg(bool isDark) => isDark ? Colors.white10 : const Color(0xFFF6F7FB);
+  static Color innerBg(bool isDark) =>
+      isDark ? Colors.white10 : const Color(0xFFF6F7FB);
 
-  static Color title(bool isDark) => isDark ? Colors.white : const Color(0xFF0B1220);
+  static Color title(bool isDark) =>
+      isDark ? Colors.white : const Color(0xFF0B1220);
 
   static Color sub(bool isDark) => isDark ? Colors.white70 : Colors.black87;
 
@@ -306,6 +313,8 @@ class _TopBar extends StatelessWidget {
             color: titleColor,
           ),
         ),
+        // Ajout du bouton neige
+        const SnowButton(),
       ],
     );
   }
@@ -326,7 +335,9 @@ class _LogoCircle extends StatelessWidget {
       height: size,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: isDark ? Colors.white.withOpacity(0.08) : Colors.white.withOpacity(0.95),
+        color: isDark
+            ? Colors.white.withOpacity(0.08)
+            : Colors.white.withOpacity(0.95),
         border: Border.all(color: _Tokens.border(isDark)),
         boxShadow: [
           if (!isDark)
@@ -374,9 +385,7 @@ class _HeroHeader extends StatelessWidget {
         gradient: _Tokens.heroGradient(isDark),
         borderRadius: BorderRadius.circular(_Tokens.radiusCard),
         border: Border.all(color: _Tokens.border(isDark)),
-        boxShadow: [
-          if (!isDark) _Tokens.heroShadow,
-        ],
+        boxShadow: [if (!isDark) _Tokens.heroShadow],
       ),
       child: Row(
         children: [
@@ -452,9 +461,7 @@ class _GlassCard extends StatelessWidget {
         color: _Tokens.cardBg(isDark),
         borderRadius: BorderRadius.circular(_Tokens.radiusCard),
         border: Border.all(color: _Tokens.border(isDark)),
-        boxShadow: [
-          if (!isDark) _Tokens.softShadow,
-        ],
+        boxShadow: [if (!isDark) _Tokens.softShadow],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -506,10 +513,15 @@ class _CategoryPicker extends StatelessWidget {
           value: enabled ? selected : null,
           isExpanded: true,
           hint: Text(
-            enabled ? 'Sélectionner une catégorie' : 'Toutes catégories (marathon)',
+            enabled
+                ? 'Sélectionner une catégorie'
+                : 'Toutes catégories (marathon)',
           ),
           items: categories
-              .map((c) => DropdownMenuItem<Category>(value: c, child: Text(c.name)))
+              .map(
+                (c) =>
+                    DropdownMenuItem<Category>(value: c, child: Text(c.name)),
+              )
               .toList(),
           onChanged: enabled ? onChanged : null,
         ),
@@ -622,7 +634,9 @@ class _ModeCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final base = isDark ? const Color(0xFF0D231A) : const Color(0xFFF6F8FF);
-    final selectedBg = isDark ? const Color(0xFF153527) : const Color(0xFFEAF2FF);
+    final selectedBg = isDark
+        ? const Color(0xFF153527)
+        : const Color(0xFFEAF2FF);
 
     final title = _Tokens.title(isDark);
     final sub = _Tokens.sub(isDark);
@@ -788,9 +802,7 @@ class _StartCTA extends StatelessWidget {
         color: _Tokens.cardBg(isDark),
         borderRadius: BorderRadius.circular(_Tokens.radiusCard),
         border: Border.all(color: _Tokens.border(isDark)),
-        boxShadow: [
-          if (!isDark) _Tokens.softShadow,
-        ],
+        boxShadow: [if (!isDark) _Tokens.softShadow],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -800,7 +812,9 @@ class _StartCTA extends StatelessWidget {
               children: [
                 Icon(Icons.info_outline_rounded, size: 18, color: infoColor),
                 const SizedBox(width: 8),
-                Expanded(child: Text(reason!, style: TextStyle(color: infoColor))),
+                Expanded(
+                  child: Text(reason!, style: TextStyle(color: infoColor)),
+                ),
               ],
             ),
             const SizedBox(height: 12),
@@ -810,18 +824,29 @@ class _StartCTA extends StatelessWidget {
             child: ElevatedButton(
               onPressed: canStart ? onStart : null,
               style: ElevatedButton.styleFrom(
-                backgroundColor: isDark ? _Tokens.brandGreen : _Tokens.brandBlue,
+                backgroundColor: isDark
+                    ? _Tokens.brandGreen
+                    : _Tokens.brandBlue,
                 foregroundColor: Colors.white,
-                disabledBackgroundColor: isDark ? Colors.white10 : Colors.black12,
-                disabledForegroundColor: isDark ? Colors.white38 : Colors.black38,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                disabledBackgroundColor: isDark
+                    ? Colors.white10
+                    : Colors.black12,
+                disabledForegroundColor: isDark
+                    ? Colors.white38
+                    : Colors.black38,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                ),
               ),
               child: const Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Icon(Icons.play_arrow_rounded),
                   SizedBox(width: 8),
-                  Text('Commencer le quiz', style: TextStyle(fontWeight: FontWeight.w900)),
+                  Text(
+                    'Commencer le quiz',
+                    style: TextStyle(fontWeight: FontWeight.w900),
+                  ),
                 ],
               ),
             ),
@@ -851,7 +876,11 @@ class _Pill extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 18, color: isDark ? Colors.white : _Tokens.brandBlue),
+          Icon(
+            icon,
+            size: 18,
+            color: isDark ? Colors.white : _Tokens.brandBlue,
+          ),
           const SizedBox(width: 8),
           Text(
             text,
