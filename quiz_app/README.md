@@ -1,156 +1,137 @@
-# quiz_app
+# 📱 QUIZ MASTER – Application de Quiz Flutter
 
-A new Flutter project.
+![Quiz Master Screenshot](assets/screenshots/quiz_master.png)
 
-## Architecture recommandée
-On garde l’idée suivante :
+---
 
-- **Model** → tes classes de données (Question, Category, etc.)
+## 📝 Description
 
-- **ViewModel** → la logique du quiz (ton QuizProvider)
+### 🎯 À quoi sert l’application ?
+**Quiz Master** est une application mobile développée avec **Flutter** permettant de tester ses connaissances via des quiz interactifs et chronométrés.
 
-- **View** → les écrans (HomeScreen, QuizScreen, ResultScreen, …) + widgets UI (AnswerOption, etc.)
+### ⭐ Fonctionnalités principales
+- Questions QCM, Vrai/Faux et Réponses courtes
+- Catégories variées
+- Modes de jeu : Normal, Rapide, Marathon, Survie, Défi quotidien
+- Timer par question
+- Système de score avancé :
+  - Points par difficulté
+  - Bonus de rapidité
+  - Bonus de streak
+  - Pénalité en cas d’erreur
+- Écran de résultats détaillé
+- Sauvegarde du meilleur score
 
-````text
+### 👥 Public cible
+- Étudiants
+- Apprenants
+- Grand public
+
+---
+
+## 🏗️ Architecture – MVVM
+
+### 📂 Structure
+```
 lib/
-  main.dart
+├── core/
+│   └── theme/
+│       └── theme_provider.dart
+│
+├── dev/
+│   └── seed_firestore.dart
+│
+├── features/
+│   └── quiz/
+│       ├── data/
+│       │   └── question_repository.dart
+│       │
+│       ├── models/
+│       │   ├── answered_question.dart
+│       │   ├── category.dart
+│       │   └── question.dart
+│       │
+│       ├── viewmodels/
+│       │   └── quiz_view_model.dart
+│       │
+│       └── views/
+│           ├── screens/
+│           │   ├── home_screen.dart
+│           │   ├── quiz_screen.dart
+│           │   ├── result_screen.dart
+│           │   └── review_screen.dart
+│           │
+│           └── widgets/
+│               ├── answer_option.dart
+│               └── timer_badge.dart
+│
+├── firebase_options.dart
+└── main.dart
 
-  core/
-    theme/
-      app_theme.dart        // (optionnel) couleurs, styles texte
-    utils/
-      validators.dart       // (optionnel) fonctions utilitaires
-    features/
-        quiz/
-            models/                   // = Models (le "M" de MVVM)
-                question.dart
-                category.dart
+```
 
-            viewmodels/               // = ViewModels (le "VM")
-                quiz_provider.dart
+### 🧠 Rôles des couches (MVVM)
 
-            views/                    // = Views (le "V")
-                screens/
-                home_screen.dart
-                quiz_screen.dart
-                result_screen.dart
-                review_screen.dart
-                widgets/
-                answer_option.dart
-                timer_badge.dart      // (optionnel) petit widget pour afficher le temps
+- **Models** : définissent les structures de données  
+  *(questions, catégories, réponses, score par question)*
 
+- **ViewModels** : contiennent la logique métier  
+  *(gestion du quiz, modes de jeu, timer, calcul du score, streak, pénalités)*
 
-````
+- **Views** : représentent l’interface utilisateur  
+  *(écrans, widgets, navigation)*
 
-Architecture du projet
+- **Data** : gère l’accès aux données  
+  *(repository des questions, filtrage, sélection aléatoire)*
 
-- **Models** : représentent les données de l’application (Question, Category).
+### 🔄 Communication
+- Provider
+- notifyListeners()
 
-- **ViewModel (QuizProvider)** : contient la logique du quiz (gestion des questions, score, timer, réponses).
+---
 
-- **Views (Screens + Widgets)** : affichent l’interface utilisateur et écoutent les changements d’état via Provider.
+## 🚀 Installation et lancement
 
-Cette séparation permet :
+```bash
+flutter pub get
+flutter run
+```
 
-- de garder un code plus lisible,
+---
 
-- de faciliter les modifications (logique vs interface),
+## 🎮 Fonctionnement
 
-- et de respecter les bonnes pratiques vues en cours (gestion d’état avec Provider).
+- Choix du mode de jeu
+- Sélection de catégorie
+- Quiz avec timer
+- Résultats et révision
 
-## 2- Architecture appliquée
+---
 
+## 👩‍💻 Équipe
 
-###  Couches
+- **Sawsen Klai** – Développeuse Flutter  
+  *Données, système de score, modes de jeu*
 
-Pour le Quiz :
+- **Saber Abderafie** – Développeur Flutter  
+  *Architecture MVVM, gestion Git*
 
-- **View (UI)**
+- **Canada Badiane** – Développeuse Flutter  
+  *Design UI, effets visuels (neige), mode sombre et mode clair*
 
-    - HomeScreen (choix catégorie + bouton “Commencer”)
+---
 
-    - QuizScreen (question + 4 réponses + timer)
+## 🛠️ Technologies utilisées
 
-    - ResultScreen (score + pourcentage + boutons)
+- Flutter 3.x
+- Dart 3.x
+- provider
+- shared_preferences
 
-    - ReviewScreen (mauvaises réponses)
+---
 
-- **ViewModel**
+## ⚠️ Défis et solutions
 
-    - QuizViewModel = ton QuizProvider (ChangeNotifier)
-
-        - connaît la liste de questions du quiz en cours
-
-        - gère l’index de la question
-
-        - calcule le score
-
-        - gère le Timer.periodic
-
-    - sauvegarde/charge le meilleur score via shared_preferences
-
-- **Repository / Model**
-
-    - Question & Category (modèles)
-
-    - QuestionRepository
-
-        - fournit la banque de questions (20+)
-
-        - plus tard, pourrait les charger depuis JSON, API, etc.
-
-### Qui parle à qui ? (version “restaurant” adaptée au quiz)
-
-1. **HomeScreen (View)**
-
-    - L’utilisateur choisit une catégorie et appuie sur “Commencer le quiz”.
-
-2. **HomeScreen** → QuizViewModel (ViewModel)
-
-    - quizViewModel.startQuiz(selectedCategory)
-
-    - Ici, la View ne fait pas de logique, elle délègue.
-
-3. **QuizViewModel** → QuestionRepository (Repository)
-
-    - QuestionRepository.getQuestionsByCategory(selectedCategory.id)
-
-    - Le ViewModel ne “connaît” pas la source, il demande juste des questions.
-
-4. **QuestionRepository** retourne la liste de questions (List<Question>).
-
-5. **QuizViewModel** :
-
-    - stocke ces questions,
-
-    - met currentIndex = 0,
-
-    - démarre le Timer.periodic,
-
-    - fait notifyListeners().
-
-6. **QuizScreen (View)** écoute QuizViewModel avec Consumer / context.watch() :
-
-    - affiche la question actuelle, le score, le timer, les 4 réponses.
-
-7. **Quand l’utilisateur clique sur une réponse :**
-
-    - View → QuizViewModel.answerQuestion(index).
-
-    - QuizViewModel met à jour le score, avance la question, redémarre le timer, notifyListeners().
-
-    - La View se reconstruit avec les nouvelles données.
-
-8. **À la fin :**
-
-    - QuizViewModel._finishQuiz() calcule le score, met à jour le meilleur score (shared_preferences).
-
-    - ResultScreen affiche tout ça.
-
- ### Important :
-
-- La View ne fait que afficher et envoyer des commandes.
-
-- Le ViewModel ne fait que de la logique, il ne fait pas de Scaffold, ni de Text, ni de GestureDetector.
-
-- Le Repository ne fait que retourner des données (liste de Question).
+- Gestion du timer → Timer.periodic
+- Score dynamique → calcul modulaire
+- Synchronisation UI → Provider
