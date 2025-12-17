@@ -9,13 +9,13 @@ import '../models/category.dart';
 import '../models/question.dart';
 import '../models/answered_question.dart';
 
-/// Modes de jeu :
+/// Modes de jeu
 enum GameMode {
-  normal,        // 20 questions de la catégorie choisie
-  rapide,        // 10 questions aléatoires (toutes catégories)
-  marathon,      // 50 questions aléatoires (toutes catégories, 5s/question)
-  survie,        // jusqu’à la première erreur (catégorie choisie)
-  defiQuotidien, // 20 questions / jour, catégorie choisie, 1 seule fois / 24h
+  normal,        // 20 questions (catégorie)
+  rapide,        // 10 questions aléatoires
+  marathon,      // 50 questions (5s/question)
+  survie,        // arrêt à la première erreur
+  defiQuotidien, // 20 questions / jour
 }
 
 class QuizViewModel extends ChangeNotifier {
@@ -54,18 +54,26 @@ class QuizViewModel extends ChangeNotifier {
   Question? get currentQuestion =>
       _questions.isNotEmpty ? _questions[_currentIndex] : null;
 
+  // =========================
+  // SCORE
+  // =========================
   int _score = 0;
   int get score => _score;
 
   int _bestScore = 0;
   int get bestScore => _bestScore;
 
-  // Timer
+  int _streak = 0;
+  int get streak => _streak;
+
+  // =========================
+  // TIMER
+  // =========================
   int _remainingSeconds = 15;
   int get remainingSeconds => _remainingSeconds;
   Timer? _timer;
 
-int get _timePerQuestion {
+  int get _timePerQuestion {
     switch (_mode) {
       case GameMode.marathon:
         return 5;
@@ -76,7 +84,10 @@ int get _timePerQuestion {
         return 15;
     }
   }
-  // Réponses
+
+  // =========================
+  // RÉPONSES
+  // =========================
   final List<AnsweredQuestion> _answered = [];
   List<AnsweredQuestion> get answered => _answered;
 
@@ -91,13 +102,12 @@ int get _timePerQuestion {
   bool _isFinished = false;
   bool get isFinished => _isFinished;
 
-  // Défi quotidien
-  String? _lastDailyDate; // "yyyy-MM-dd"
+  // =========================
+  // DÉFI QUOTIDIEN
+  // =========================
+  String? _lastDailyDate;
 
-  /// true si le défi quotidien a déjà été joué aujourd’hui
   bool get hasPlayedDailyToday => _lastDailyDate == _todayKey();
-
-  /// Utilisé par l’UI pour activer / désactiver le bouton en mode quotidien
   bool get canStartDailyToday => !hasPlayedDailyToday;
 
   String _todayKey() {
@@ -106,7 +116,7 @@ int get _timePerQuestion {
   }
 
   // =========================
-  // Initialisation
+  // INITIALISATION
   // =========================
   Future<void> init() async {
     _categories = _repository.getCategories();
@@ -118,19 +128,18 @@ int get _timePerQuestion {
     notifyListeners();
   }
 
-  // =========================
-  // Sélection catégorie
-  // =========================
   void selectCategory(Category? category) {
     _selectedCategory = category;
     notifyListeners();
   }
+
   // =========================
-  // Démarrage du quiz
+  // DÉMARRAGE DU QUIZ
   // =========================
   void startQuiz() {
     _timer?.cancel();
     _score = 0;
+    _streak = 0;
     _currentIndex = 0;
     _answered.clear();
     _isFinished = false;
@@ -138,11 +147,11 @@ int get _timePerQuestion {
     switch (_mode) {
       case GameMode.normal:
         if (_selectedCategory == null) return;
-        final all = _repository
+        final list = _repository
             .getQuestionsByCategory(_selectedCategory!.id)
             .toList();
-        all.shuffle(Random());
-        _questions = all.take(20).toList();
+        list.shuffle(Random());
+        _questions = list.take(20).toList();
         break;
 
       case GameMode.rapide:
@@ -155,22 +164,19 @@ int get _timePerQuestion {
 
       case GameMode.survie:
         if (_selectedCategory == null) return;
-        final all = _repository.getQuestionsByCategory(_selectedCategory!.id);
-        all.shuffle(Random());
-        _questions = all;
+        _questions =
+            _repository.getQuestionsByCategory(_selectedCategory!.id).toList();
+        _questions.shuffle(Random());
         break;
 
       case GameMode.defiQuotidien:
         if (_selectedCategory == null) return;
-        final all = _repository
+        final list = _repository
             .getQuestionsByCategory(_selectedCategory!.id)
             .toList();
-        final now = DateTime.now();
-        final seed = int.parse(
-            '${now.year}${now.month.toString().padLeft(2, '0')}${now.day.toString().padLeft(2, '0')}');
-        final rand = Random(seed);
-        all.shuffle(rand);
-        _questions = all.take(20).toList();
+        final seed = int.parse(_todayKey().replaceAll('-', ''));
+        list.shuffle(Random(seed));
+        _questions = list.take(20).toList();
         break;
     }
 
@@ -181,7 +187,7 @@ int get _timePerQuestion {
   }
 
   // =========================
-  // Timer
+  // TIMER
   // =========================
   void _startTimer() {
     _remainingSeconds = _timePerQuestion;
@@ -192,7 +198,6 @@ int get _timePerQuestion {
 
       if (_remainingSeconds <= 0) {
         timer.cancel();
-        // temps écoulé → pas de réponse
         final isCorrect = _registerAnswer();
         _handleAfterAnswer(isCorrect);
       }
@@ -202,40 +207,58 @@ int get _timePerQuestion {
   }
 
   // =========================
-  // Vérification de réponse
+  // SCORE – CALCUL
+  // =========================
+  int _basePoints(String diff) {
+    switch (diff) {
+      case 'hard':
+        return 20;
+      case 'medium':
+        return 15;
+      default:
+        return 10;
+    }
+  }
+
+  int _speedBonus(int remaining, int total) {
+    final ratio = remaining / total;
+    if (ratio >= 0.8) return 5;
+    if (ratio >= 0.6) return 4;
+    if (ratio >= 0.4) return 3;
+    if (ratio >= 0.2) return 2;
+    return 1;
+  }
+
+  int _streakBonus(int streak) {
+    if (streak >= 10) return 10;
+    if (streak >= 5) return 5;
+    if (streak >= 3) return 2;
+    return 0;
+  }
+
+  // =========================
+  // VÉRIFICATION RÉPONSE
   // =========================
   bool isUserAnswerCorrect({
     required Question question,
-    int? selectedIndex, // QCM / imageMcq
-    bool? selectedBool, // Vrai/Faux
-    String? userText, // réponse courte
+    int? selectedIndex,
+    bool? selectedBool,
+    String? userText,
   }) {
     switch (question.type) {
       case QuestionType.mcq:
       case QuestionType.imageMcq:
-        if (question.correctIndex == null || selectedIndex == null) {
-          return false;
-        }
         return selectedIndex == question.correctIndex;
 
       case QuestionType.trueFalse:
-        if (question.correctBool == null && question.correctIndex != null) {
-          // ancien système avec index 0/1
-          if (selectedIndex == null) return false;
-          final bool value = selectedIndex == 1;
-          return value == question.correctBool;
-        }
-        if (question.correctBool == null || selectedBool == null) return false;
         return selectedBool == question.correctBool;
 
       case QuestionType.short:
-        if (question.correctText == null || userText == null) return false;
-        return userText.trim().toLowerCase() ==
-            question.correctText!.trim().toLowerCase();
+        return userText?.trim().toLowerCase() ==
+            question.correctText?.trim().toLowerCase();
     }
   }
 
-  /// Enregistre une réponse (ou aucune si tout est null) et renvoie si elle est correcte
   bool _registerAnswer({
     int? selectedIndex,
     bool? selectedBool,
@@ -251,8 +274,25 @@ int get _timePerQuestion {
       userText: userText,
     );
 
+    int base = 0;
+    int speed = 0;
+    int streakBonus = 0;
+    int penalty = 0;
+    int delta = 0;
+
     if (isCorrect) {
-      _score++;
+      _streak++;
+      base = _basePoints(question.difficulty);
+      speed = _speedBonus(_remainingSeconds, _timePerQuestion);
+      streakBonus = _streakBonus(_streak);
+      delta = base + speed + streakBonus;
+      _score += delta;
+    } else {
+      _streak = 0;
+      penalty = question.difficulty == 'hard' ? 8 : 5;
+      delta = -penalty;
+      _score += delta;
+      if (_score < 0) _score = 0;
     }
 
     _answered.add(
@@ -262,6 +302,11 @@ int get _timePerQuestion {
         selectedBool: selectedBool,
         userText: userText,
         isCorrect: isCorrect,
+        basePoints: base,
+        speedBonus: speed,
+        streakBonus: streakBonus,
+        penalty: penalty,
+        pointsDelta: delta,
       ),
     );
 
@@ -269,7 +314,6 @@ int get _timePerQuestion {
   }
 
   void _handleAfterAnswer(bool isCorrect) {
-    // Mode SURVIE → fin immédiate à la première erreur
     if (!isCorrect && _mode == GameMode.survie) {
       _finishQuiz();
     } else {
@@ -278,30 +322,27 @@ int get _timePerQuestion {
   }
 
   // =========================
-  // Actions de l’UI
+  // UI ACTIONS
   // =========================
-  void answerCurrentQuestion(int selectedIndex) {
+  void answerCurrentQuestion(int index) {
     _timer?.cancel();
-    final question = currentQuestion;
-    if (question == null) return;
 
     bool? selectedBool;
-    if (question.type == QuestionType.trueFalse) {
-      // On suppose index 0 = Vrai, index 1 = Faux
-      selectedBool = (selectedIndex == 0);
+    if (currentQuestion?.type == QuestionType.trueFalse) {
+      selectedBool = index == 0;
     }
 
     final isCorrect = _registerAnswer(
-      selectedIndex: selectedIndex,
+      selectedIndex: index,
       selectedBool: selectedBool,
     );
 
     _handleAfterAnswer(isCorrect);
   }
 
-  void answerShortQuestion(String userText) {
+  void answerShortQuestion(String text) {
     _timer?.cancel();
-    final isCorrect = _registerAnswer(userText: userText.trim());
+    final isCorrect = _registerAnswer(userText: text.trim());
     _handleAfterAnswer(isCorrect);
   }
 
@@ -320,18 +361,14 @@ int get _timePerQuestion {
     _isFinished = true;
 
     final prefs = await SharedPreferences.getInstance();
-
-    // meilleur score global
     if (_score > _bestScore) {
       _bestScore = _score;
       await prefs.setInt('best_score', _bestScore);
     }
 
-    // marquer la date du défi quotidien
     if (_mode == GameMode.defiQuotidien) {
-      final today = _todayKey();
-      _lastDailyDate = today;
-      await prefs.setString('last_daily_date', today);
+      _lastDailyDate = _todayKey();
+      await prefs.setString('last_daily_date', _lastDailyDate!);
     }
 
     notifyListeners();
@@ -342,6 +379,7 @@ int get _timePerQuestion {
     _questions = [];
     _currentIndex = 0;
     _score = 0;
+    _streak = 0;
     _remainingSeconds = 15;
     _answered.clear();
     _isFinished = false;
